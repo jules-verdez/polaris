@@ -626,11 +626,11 @@ def equity_vs_range(hole, board, range_keys, n_sims):
 
 
 def equity_river_exact_hu(hole, board):
-    """Exact heads-up river equity by enumerating all C(50,2)=1225 opp hands.
+    """Compute exact heads-up river equity against a uniformly random hand.
 
-    Costs 1225 eval7.evaluate calls (~0.3 ms) and returns the true equity
-    against a uniform-random opponent hand. Massively more accurate than MC
-    for the river (where there's no card-runout variance to average over).
+    Two hole cards and five board cards leave 45 unseen cards. We evaluate
+    our hand once and each of the C(45, 2) = 990 opponent hands once, for
+    991 calls to eval7.evaluate in total.
     """
     used = set(hole) | set(board)
     deck = _build_remaining_deck(used)
@@ -656,9 +656,11 @@ def equity_river_exact_hu(hole, board):
 
 
 def equity_vs_range_exact_river(hole, board, range_keys):
-    """Exact HU river equity vs a 169-grid range. Enumerates every combo in
-    the range that doesn't conflict with our cards / the board. Typical 25%
-    range = ~330 combos = ~80 µs. Much faster than MC and exactly accurate."""
+    """Compute exact heads-up river equity against a 169-grid range.
+
+    Enumerate the subset of the 990 possible hands that match the range.
+    If no hands remain after card removal, fall back to the full 990.
+    """
     used = set(hole) | set(board)
     valid_combos = []
     for key in range_keys:
@@ -953,7 +955,7 @@ def _postflop_decision(state, ctx):
     big_thr  = _strong_value_threshold(n_opp)
 
     # Equity calculation — three modes by accuracy/cost tradeoff:
-    #   1. River HU         → exact enumeration (1225 evals, ~0.3 ms, perfect)
+    #   1. River HU         → enumerate all 990 possible opponent hands
     #   2. HU facing a bet  → range-aware MC vs bettor's presumed range
     #   3. Else             → adaptive MC vs uniform random opponents
     facing_bet = (owed > 0)
